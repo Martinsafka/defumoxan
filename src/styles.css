@@ -1,0 +1,756 @@
+/* Design tokens — light theme by default, dark via the system setting. */
+:root {
+  --bg: #f3f7f6;
+  --surface: #ffffff;
+  --surface-2: #e8f0ee;
+  --text: #10211f;
+  --muted: #566a67;
+  --border: #d5e1de;
+  --primary: #0f766e;
+  --primary-soft: #dff2ef;
+  --on-primary: #ffffff;
+  --accent: #d97706;
+  --accent-strong: #92400e;
+  --accent-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --ok: #15803d;
+  --header-bg: #0f766e;
+  --focus: #2563eb;
+  --shadow: 0 1px 2px rgb(16 33 31 / 6%), 0 6px 20px rgb(16 33 31 / 6%);
+  --radius: 16px;
+  /* Content column: full width on phones, centred on wide screens. */
+  --gutter: max(1rem, calc((100% - 34rem) / 2));
+
+  color-scheme: light dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1413;
+    --surface: #14201e;
+    --surface-2: #1c2b28;
+    --text: #e6f0ee;
+    --muted: #9db2ae;
+    --border: #263a36;
+    --primary: #2dd4bf;
+    --primary-soft: #12332f;
+    --on-primary: #062925;
+    --accent: #f59e0b;
+    --accent-strong: #fcd34d;
+    --accent-soft: #3a2d0b;
+    --danger: #f87171;
+    --danger-soft: #3b1515;
+    --ok: #4ade80;
+    --header-bg: #0b2a27;
+    --focus: #93c5fd;
+    --shadow: none;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+a {
+  color: var(--primary);
+}
+
+button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ── Layout ───────────────────────────────────────────────────────────── */
+
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: calc(0.7rem + env(safe-area-inset-top)) var(--gutter) 0.7rem;
+  background: var(--header-bg);
+  color: #fff;
+}
+
+.app-bar h1 {
+  font-size: 1.15rem;
+  letter-spacing: 0.01em;
+}
+
+.app-bar span {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.banner {
+  padding: 0.6rem var(--gutter);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  /* Bottom space clears the fixed tab bar. */
+  padding: 1rem var(--gutter) calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+.tab-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0 var(--gutter) env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 56px;
+  padding: 0.5rem 0 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.tab[aria-current='page'] {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* ── Cards ────────────────────────────────────────────────────────────── */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.card h2 {
+  font-size: 1.05rem;
+}
+
+.card--accent {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.card--quiet {
+  background: transparent;
+  box-shadow: none;
+}
+
+.subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.subsection h3 {
+  font-size: 1rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.disclaimer {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.status--on {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.status--on::before {
+  content: '● ';
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Progress header ──────────────────────────────────────────────────── */
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0 0.25rem;
+}
+
+.progress h2 {
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
+
+.progress-track {
+  height: 8px;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: inherit;
+  transition: width 0.3s ease;
+}
+
+/* ── Hero: the tablet that matters now ────────────────────────────────── */
+
+.hero {
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
+}
+
+.hero--due {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.eyebrow {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.hero--due .eyebrow {
+  color: var(--accent-strong);
+}
+
+.hero-time {
+  font-size: 3.75rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.hero-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.hero-sub {
+  font-weight: 600;
+}
+
+.hero-hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.hero .btn {
+  margin-top: 0.5rem;
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────────── */
+
+.btn {
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn--secondary {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.btn--danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn--danger-text {
+  align-self: flex-start;
+  color: var(--danger);
+}
+
+.btn--big {
+  width: 100%;
+  padding: 0.95rem 1rem;
+  font-size: 1.05rem;
+}
+
+.btn--small {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ── Forms ────────────────────────────────────────────────────────────── */
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.55rem 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font: inherit;
+  /* 16px+ keeps iOS from zooming the page on focus. */
+  font-size: 1.1rem;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+}
+
+.check input {
+  width: 1.3rem;
+  height: 1.3rem;
+  accent-color: var(--primary);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.segment {
+  min-height: 44px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.segment[aria-checked='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+/* ── Plan overview ────────────────────────────────────────────────────── */
+
+.phase-list,
+.chips,
+.dose-list,
+.day-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.phase {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.phase:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.phase-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.phase-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.phase-dates,
+.phase-dosing {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.phase-card--current {
+  border-color: var(--primary);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  padding: 0.2rem 0.6rem;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip--optional {
+  background: transparent;
+  border: 1px dashed var(--muted);
+}
+
+.chip-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.facts dd {
+  font-weight: 650;
+  text-align: right;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.95rem;
+}
+
+.day-row--today {
+  font-weight: 700;
+}
+
+.pips {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.pip {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+}
+
+.pip--taken {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.pip--due {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.pip--missed {
+  border-color: var(--danger);
+}
+
+.day-count {
+  min-width: 2.2rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ── Today's tablets ──────────────────────────────────────────────────── */
+
+.dose-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.dose {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.55rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dose-check {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  color: var(--on-primary);
+}
+
+.dose-check .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  stroke-width: 3;
+}
+
+.dose-time {
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dose-label,
+.dose-status {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.dose--taken .dose-check {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.dose--taken .dose-time {
+  color: var(--muted);
+}
+
+.dose--due {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.dose--due .dose-check {
+  border-color: var(--accent);
+}
+
+.dose--due .dose-status {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.dose--missed .dose-time {
+  color: var(--muted);
+}
+
+.dose--missed .dose-status {
+  color: var(--danger);
+}
+
+/* ── Notices, lists, table ────────────────────────────────────────────── */
+
+.notice {
+  padding: 0.75rem 1rem;
+  background: var(--surface-2);
+  border-left: 4px solid var(--primary);
+  border-radius: 12px;
+  font-size: 0.95rem;
+}
+
+/* A notice with several paragraphs and its own buttons. */
+.notice--stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.notice--strong {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+  font-weight: 650;
+}
+
+.bullets,
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.95rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.leaflet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.leaflet-table th,
+.leaflet-table td {
+  padding: 0.45rem 0.5rem 0.45rem 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.leaflet-table thead th {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

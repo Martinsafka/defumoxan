@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    /* Service worker scope: no DOM, WebWorker globals instead. */
+    "lib": ["ES2022", "WebWorker"],
+    "types": ["vite/client"]
+  },
+  "include": ["src/sw.ts"],
+  "exclude": []
+}
