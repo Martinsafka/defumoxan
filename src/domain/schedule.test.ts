@@ -17,7 +17,7 @@ import {
   type Dose,
   type Plan,
 } from './schedule'
-import { brokenRule, randomClock, seededRandom } from './test-support'
+import { brokenRule, randomClock, seededRandom, SLOW } from './test-support'
 
 const plan = (overrides: Partial<Plan> = {}): Plan => ({
   firstDoseAt: '2026-12-23T08:00',
@@ -255,7 +255,7 @@ describe('first days next to an earlier daily start', () => {
     ])
   })
 
-  it('never plans more tablets into any 24 hours than the daily maximum', () => {
+  it('never plans more tablets into any 24 hours than the daily maximum', SLOW, () => {
     // Every first-tablet time against every daily start, in half-hour steps. The course
     // from 4 January 2027 meets no clock change, so 24 hours are 24 hours.
     const halfHours = Array.from(
@@ -416,7 +416,7 @@ describe('daily start changed during the course', () => {
     expect(shortenedDays(p)).toEqual([{ day: 30, planned: 1, full: 2 }])
   })
 
-  it('never breaks the daily maximum and never touches what is behind', () => {
+  it('never breaks the daily maximum and never touches what is behind', SLOW, () => {
     // A fixed pseudo-random sequence: reproducible, yet it covers changes on every kind of day.
     const random = seededRandom(20261223)
     const clockTime = (): string => randomClock(random)

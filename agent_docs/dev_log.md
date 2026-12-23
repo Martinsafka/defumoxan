@@ -23,6 +23,29 @@ Example shape:
 
 <!-- Newest entries below. Add yours on top of the list. -->
 
+### 2026-12-23 — CI: the property tests ran into the 5 s test limit
+
+**What:** `SLOW` (`{ timeout: 60_000 }`) in `src/domain/test-support.ts`, given to the three property tests: the sweep and the random changes in `schedule.test.ts`, the random course of events in `transitions.test.ts`. One line each in `conventions.md` and `architecture.md`. No production code changed.
+
+**Why:** The first run of the Pages workflow failed in `pnpm test`: "keeps the daily maximum and everything behind through any course of events" took 5173 ms against Vitest's default limit of 5000 ms. No assertion failed, the other 118 tests passed. Nothing was deployed.
+
+**How:**
+
+- The three tests take 4.0 / 3.5 / 1.9 s on the development machine and took 5.2 / 4.6 / 2.9 s on the GitHub runner — the other two were a matter of time as well.
+- The time is honest work: each of them builds tens of thousands of timetables at around 0.1 ms apiece (profiled: three quarters of a build is wall-clock ↔ epoch conversion). That cost means nothing in the app, so `schedule.ts` stays untouched, and the runs are not cut down either — they are what catches a broken rule (see the mutation checks in the first entry). The tests get a time limit of their own instead, with a wide margin.
+- `it(name, SLOW, fn)` rather than a global `testTimeout`: ordinary tests keep the 5 s limit, and the slow ones are marked where they are written.
+
+**Verified:**
+
+- The failure reproduces locally on throttled cores (`taskpolicy -b pnpm test`, about 2.5× slower): two of the three time out (9.9 s, 9.0 s), the third comes within 0.3 s of the limit. With the change the same run passes, 119 tests.
+- With `SLOW` lowered to 1 s for a moment, exactly these three tests fail with "timed out in 1000ms": the option is honoured, and nothing else uses it.
+- `pnpm check` and `pnpm build` pass.
+- The steps the workflow never reached were rehearsed on a clean clone of the repository on a case-sensitive volume, with `CI=true TZ=UTC`: `pnpm install --frozen-lockfile`, `lint`, `format:check`, `test`, `build` pass, and the bundle has the same content as the local one. On GitHub, Pages has the source "GitHub Actions" and the `github-pages` environment accepts deployments from `main`.
+
+**Not verified:** The workflow itself past `pnpm test` — the upload and deploy steps run for the first time on the next push.
+
+**Follow-ups:** Should the suite's 6 s ever get in the way: `slotOf` in `schedule.ts` works out the end of each tablet's 24 hours up front, while `fits` needs it only when a daily maximum is about to be exceeded.
+
 ### 2026-12-23 — First version: dosing planner PWA, agentic setup, Pages deploy
 
 **What:** The whole app and its project setup, from an empty repo.

@@ -6,6 +6,13 @@ import type { Dose } from './schedule'
 const HOUR_MS = 3_600_000
 
 /**
+ * Options for the tests that play through hundreds of generated courses. They run for
+ * seconds where the others take milliseconds, and a shared CI runner is slower than a
+ * laptop — Vitest's default limit of 5 s is too tight for them, so they get their own.
+ */
+export const SLOW = { timeout: 60_000 } as const
+
+/**
  * The first rule a timetable breaks, or `null`: more tablets within the 24 hours from a
  * tablet than that tablet's daily maximum, two tablets closer than the dosing interval,
  * or a hole in the middle of a day. (For courses that meet no clock change.)

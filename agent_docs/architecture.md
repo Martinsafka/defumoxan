@@ -76,5 +76,5 @@ Making reminders reliable with the app closed would need Web Push and therefore 
 ## Testing
 
 - Vitest, `src/**/*.test.ts`, Node environment — the domain and the state transitions, nothing that needs a browser.
-- The scheduling rules are guarded three ways: worked examples, an exhaustive sweep (every first-tablet time × every daily start in half-hour steps) and seeded random sequences of changes and ticks. `domain/test-support.ts` holds the independent checker (`brokenRule`) they share.
+- The scheduling rules are guarded three ways: worked examples, an exhaustive sweep (every first-tablet time × every daily start in half-hour steps) and seeded random sequences of changes and ticks. `domain/test-support.ts` holds the independent checker (`brokenRule`) they share. The sweep and the random sequences are the slow part of the suite (seconds each) and run with their own time limit (`SLOW`).
 - UI and browser integration are verified by hand: `pnpm build && pnpm preview`, a phone-sized window, then the real phone after deploy. To try the build the way GitHub Pages serves it, from a sub-path: `pnpm exec vite preview --base /defumoxan/`. What was and was not verified goes into the dev log.

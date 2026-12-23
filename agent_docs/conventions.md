@@ -55,6 +55,7 @@ Code style and patterns for this project. Authoritative for "how we write code h
 - A scheduling change comes with (1) a worked example that reads like a story, and (2) the property tests still passing — never loosened to make a change fit.
 - When a rule is added, break it on purpose once and check that a test fails.
 - Time-dependent tests build their instants with `toEpoch(date, time)`; the suite runs in `Europe/Prague`.
+- The property tests play through hundreds of generated courses and run for seconds. They carry the `SLOW` option from `domain/test-support.ts` (a time limit of their own). CI is slower than a laptop: a test that takes more than about a second locally gets it too — the default limit is 5 s. Their runs are not cut down to save time.
 
 ## Dependencies
 

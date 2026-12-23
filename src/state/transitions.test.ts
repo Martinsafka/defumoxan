@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { localTimeOf, toEpoch } from '../domain/local-time'
 import { buildSchedule, type Plan } from '../domain/schedule'
-import { brokenRule, randomClock, seededRandom } from '../domain/test-support'
+import { brokenRule, randomClock, seededRandom, SLOW } from '../domain/test-support'
 import { emptyState, type AppState } from './app-state'
 import {
   cancelExtension,
@@ -199,7 +199,7 @@ describe('setDailyStart', () => {
     expect(setDailyStart(empty, '07:00', NOON_BEFORE)).toBe(empty)
   })
 
-  it('keeps the daily maximum and everything behind through any course of events', () => {
+  it('keeps the daily maximum and everything behind through any course of events', SLOW, () => {
     const random = seededRandom(19880412)
     let changes = 0
     for (let run = 0; run < 250; run++) {
