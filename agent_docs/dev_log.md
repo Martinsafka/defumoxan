@@ -23,6 +23,21 @@ Example shape:
 
 <!-- Newest entries below. Add yours on top of the list. -->
 
+### 2026-12-25 — On the owner's phone: reminders arrive
+
+**What:** Nothing in the code. The owner committed and pushed the strip (`4b1aba8`); the workflow went through in 2 min 40 s — website deployed, release `android-516592` published as the latest. They installed the app on the Redmi Note 13 Pro (HyperOS 3.0.304.0), asked which settings of the phone to change, got the list from the app's help (autostart, battery saver on "Žádné omezení", notifications, locking the app in recents) and then reported: "připomínky chodí a aplikace vypadá skvěle".
+
+**Why:** The first word from a real phone — the main point under *Not verified* of the Android entry below.
+
+**Verified:** The published page serves the strip (script, styles and the link to the APK). All three jobs passed; the signed build went through the new password check on its passing side.
+
+**Still open:**
+
+- What exactly was tried on the phone was not said: the test with the app closed, a night, a restart, days of real use.
+- Whether HyperOS 3 names the settings as the help does. The owner did not say anything was missing or called differently.
+- Nobody looked at the edge-to-edge layout on purpose; "vypadá skvěle" is all there is.
+- The download from the strip on a phone, and the workflow's path without a key.
+
 ### 2026-12-25 — Website: a strip that offers the Android app
 
 **What:** New `src/ui/AndroidAppOffer.tsx`, shown by `App.tsx` under the app bar on every screen; `ANDROID_APP_URL` in `format.ts`, `IconDownload` in `icons.tsx`, the `.app-offer` block in `styles.css`. Docs: `architecture.md` ("Android app"), `conventions.md` (texts), README (install, step 1).
