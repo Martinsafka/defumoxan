@@ -1,7 +1,14 @@
-name: Deploy to GitHub Pages
+name: Deploy
 
-# Checks the app (lint, formatting, tests), builds it and publishes dist/ to Pages.
-# One-time setup: repo Settings → Pages → Source = "GitHub Actions".
+# Checks the app (lint, formatting, tests) and builds it. When that passes, side by side:
+#   deploy   publishes dist/ to GitHub Pages
+#   android  wraps the same build into the Android app and publishes its APK as a release
+#
+# One-time setup:
+#   - repo Settings → Pages → Source = "GitHub Actions"
+#   - the APK's signing key in the repository secrets ANDROID_KEYSTORE_BASE64 and
+#     ANDROID_KEYSTORE_PASSWORD (README, "Podpisový klíč"). Until they exist, the android
+#     job only checks that the app still builds.
 
 on:
   push:
@@ -48,3 +55,78 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  android:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      # Creates the release, and the tag behind it, that carries the APK.
+      contents: write
+    env:
+      # Empty until the signing key is set up.
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: pnpm install --frozen-lockfile
+      # Builds dist/ and copies it, together with the native plugins, into android/.
+      - run: pnpm android:sync
+      # Android installs an APK over the app only when its version code is not lower. This
+      # one is the commit's time in minutes since 2026-01-01, so a commit always gets the
+      # same code — and the same release below.
+      - name: Version code
+        run: echo "ANDROID_VERSION_CODE=$(( ($(git log -1 --format=%ct) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
+
+      - name: Build the signed APK
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          cd android
+          ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore" ./gradlew --no-daemon assembleRelease
+          rm "$RUNNER_TEMP/release.keystore"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/defumoxan.apk"
+      # The newest release is what README links to: …/releases/latest/download/defumoxan.apk
+      - name: Publish the APK
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="android-$ANDROID_VERSION_CODE"
+          version="$(jq -r .version package.json)"
+          # A re-run of the same commit finds its release and only replaces the file.
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "$RUNNER_TEMP/defumoxan.apk" --clobber
+          else
+            gh release create "$tag" "$RUNNER_TEMP/defumoxan.apk" \
+              --target "$GITHUB_SHA" \
+              --latest \
+              --title "Defumoxan $version pro Android (sestavení $ANDROID_VERSION_CODE)" \
+              --notes "Instalační soubor aplikace pro Android: defumoxan.apk. Jak ho nainstalovat a co nastavit v telefonu, popisuje README."
+          fi
+
+      - name: Build a test APK
+        if: env.KEYSTORE_BASE64 == ''
+        run: |
+          cd android
+          ./gradlew --no-daemon assembleDebug
+          echo "::notice title=APK není podepsané::Podpisový klíč není nastavený, proto vzniklo jen testovací APK (artefakt tohoto běhu) a žádné vydání. Postup je v README, část Podpisový klíč."
+      - uses: actions/upload-artifact@v7
+        if: env.KEYSTORE_BASE64 == ''
+        with:
+          name: defumoxan-test-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

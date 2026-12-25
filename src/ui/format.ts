@@ -167,12 +167,21 @@ export const LEAFLET = {
   url: 'https://prehledy.sukl.cz/prehled_leciv.html#/leciva/0232285',
 } as const
 
+/** Label of the button on a tablet's notification that ticks the tablet off. */
+export const TAKEN_LABEL = 'Užito'
+
 /** Texts of the system notification for a tablet. */
 export function reminderTexts(dose: Dose): { title: string; body: string; takenLabel: string } {
   const optional = dose.optional ? ' · volitelná' : ''
   return {
     title: 'Čas na tabletu Defumoxan',
     body: `${stageLabel(dose)} · ${tabletLabel(dose)} · ${formatTime(dose.at)}${optional}`,
-    takenLabel: 'Užito',
+    takenLabel: TAKEN_LABEL,
   }
 }
+
+/** How the Android app's reminders are listed in the phone's notification settings. */
+export const REMINDER_CHANNEL = {
+  name: 'Připomínky tablet',
+  description: 'Upozornění, že je čas na tabletu.',
+} as const

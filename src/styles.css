@@ -724,6 +724,41 @@ button {
   font-size: 0.95rem;
 }
 
+/* Help that most people never need, folded away under its question. */
+.help {
+  font-size: 0.9rem;
+}
+
+.help summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--primary);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.help summary::before {
+  content: '▸';
+  width: 1.1rem;
+}
+
+.help[open] summary::before {
+  content: '▾';
+}
+
+/* The marker is drawn above; this hides the browser's own. */
+.help summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A box of its own: what a browser wraps the content of <details> in differs by version. */
+.help__body {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.2rem;
+}
+
 .table-wrap {
   overflow-x: auto;
 }

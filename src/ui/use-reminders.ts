@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isNativeApp, loadNativeApp, useNativeReminderStatus } from '../platform/native'
 import {
   notificationPermission,
   notificationSupport,
@@ -8,22 +9,27 @@ import {
 } from '../platform/notifications'
 import { actions } from '../state/actions'
 
+/** `scheduled`: the Android app plans the sample a minute ahead instead of showing it. */
+export type TestResult = 'shown' | 'scheduled' | 'failed'
+
 export interface Reminders {
   support: NotificationSupport
-  permission: NotificationPermission
+  /** `null` while the Android app is still asking the phone. */
+  permission: NotificationPermission | null
   /** Reminders will actually fire: supported, permitted and switched on. */
   active: boolean
   /** Asks for permission if needed and switches reminders on. Call from a click. */
   enable: () => Promise<void>
   disable: () => void
-  /** Shows a sample notification. Resolves to whether it could be shown. */
-  test: () => Promise<boolean>
+  /** Sends a sample notification. */
+  test: () => Promise<TestResult>
 }
 
 const SAMPLE_BODY = 'Takhle vás aplikace upozorní na každou tabletu.'
+/** Long enough to close the app, short enough to wait for. */
+const NATIVE_TEST_DELAY_MS = 60_000
 
-/** Everything a view needs to show and control the reminder switch. */
-export function useReminders(enabled: boolean): Reminders {
+function useWebReminders(enabled: boolean): Reminders {
   const [permission, setPermission] = useState(() => notificationPermission())
 
   // The permission can change behind our back (browser or system settings).
@@ -53,6 +59,49 @@ export function useReminders(enabled: boolean): Reminders {
     disable() {
       actions.setReminders(false)
     },
-    test: () => showTestNotification('Zkušební připomínka', SAMPLE_BODY),
+    test: async () =>
+      (await showTestNotification('Zkušební připomínka', SAMPLE_BODY)) ? 'shown' : 'failed',
   }
 }
+
+/** The Android app: the phone holds the reminders, native-app.ts keeps them up to date. */
+function useNativeReminders(enabled: boolean): Reminders {
+  const { permission } = useNativeReminderStatus()
+
+  return {
+    support: 'supported',
+    permission,
+    active: permission === 'granted' && enabled,
+    async enable() {
+      try {
+        const native = await loadNativeApp()
+        if ((await native.requestReminderPermission()) !== 'granted') return
+        actions.setReminders(true)
+        void native.sendSample('Připomínky jsou zapnuté', SAMPLE_BODY)
+      } catch {
+        // The native part did not load — there is nothing to switch on.
+      }
+    },
+    disable() {
+      actions.setReminders(false)
+    },
+    async test() {
+      try {
+        const native = await loadNativeApp()
+        const planned = await native.sendSample(
+          'Zkušební připomínka',
+          SAMPLE_BODY,
+          NATIVE_TEST_DELAY_MS,
+        )
+        return planned ? 'scheduled' : 'failed'
+      } catch {
+        return 'failed'
+      }
+    },
+  }
+}
+
+/** Everything a view needs to show and control the reminder switch. */
+export const useReminders: (enabled: boolean) => Reminders = isNativeApp()
+  ? useNativeReminders
+  : useWebReminders

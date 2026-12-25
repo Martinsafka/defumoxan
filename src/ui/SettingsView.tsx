@@ -14,6 +14,7 @@ import {
 import type { Snapshot, TakenLog } from '../domain/status'
 import { canShareFile, downloadFile, shareFile } from '../platform/files'
 import { useInstallState } from '../platform/install'
+import { isNativeApp, loadNativeApp, useNativeReminderStatus } from '../platform/native'
 import { actions } from '../state/actions'
 import { changeDailyStart, type DailyStartChange } from '../state/transitions'
 import { calendarFile } from './calendar-export'
@@ -36,7 +37,7 @@ import {
 } from './format'
 import { InstallSteps } from './InstallCard'
 import { Disclaimer, LeafletLink } from './Legal'
-import { useReminders } from './use-reminders'
+import { useReminders, type TestResult } from './use-reminders'
 
 interface Props {
   plan: Plan
@@ -47,11 +48,13 @@ interface Props {
 }
 
 export function SettingsView({ plan, snap, taken, now, remindersEnabled }: Props) {
+  // The Android app is installed already, and its reminders do not need the calendar's help.
+  const native = isNativeApp()
   return (
     <>
       <RemindersCard enabled={remindersEnabled} />
-      <CalendarCard plan={plan} snap={snap} now={now} />
-      <InstallCard />
+      {!native && <CalendarCard plan={plan} snap={snap} now={now} />}
+      {!native && <InstallCard />}
       {snap.baseFinished && !plan.extension && <ExtensionOffer />}
       <PlanCard plan={plan} snap={snap} taken={taken} now={now} />
       <LeafletCard />
@@ -62,10 +65,14 @@ export function SettingsView({ plan, snap, taken, now, remindersEnabled }: Props
 
 function RemindersCard({ enabled }: { enabled: boolean }) {
   const reminders = useReminders(enabled)
-  const [testFailed, setTestFailed] = useState(false)
+  const native = isNativeApp()
+  const [test, setTest] = useState<TestResult | null>(null)
 
   let body: ReactNode
-  if (reminders.support === 'unsupported') {
+  if (reminders.permission === null) {
+    // The Android app is still asking the phone; the answer comes within a moment.
+    body = null
+  } else if (reminders.support === 'unsupported') {
     body = (
       <p className="muted">
         Tento prohlížeč systémové notifikace nepodporuje. Použijte připomínky v kalendáři níže.
@@ -79,7 +86,12 @@ function RemindersCard({ enabled }: { enabled: boolean }) {
       </p>
     )
   } else if (reminders.permission === 'denied') {
-    body = (
+    body = native ? (
+      <p className="muted">
+        Oznámení má aplikace v telefonu vypnutá. Zapněte je v nastavení telefonu (Aplikace →
+        Defumoxan → Oznámení) a vraťte se sem.
+      </p>
+    ) : (
       <p className="muted">
         Notifikace jsou pro tuto aplikaci zakázané. Povolte je v nastavení prohlížeče nebo telefonu
         a vraťte se sem.
@@ -94,16 +106,22 @@ function RemindersCard({ enabled }: { enabled: boolean }) {
             type="button"
             className="btn btn--secondary"
             onClick={() => {
-              void reminders.test().then((shown) => setTestFailed(!shown))
+              void reminders.test().then(setTest)
             }}
           >
-            Poslat zkušební
+            {native ? 'Zkusit za minutu' : 'Poslat zkušební'}
           </button>
           <button type="button" className="btn btn--ghost" onClick={reminders.disable}>
             Vypnout
           </button>
         </div>
-        {testFailed && <p className="notice">Zkušební notifikaci se nepodařilo zobrazit.</p>}
+        {test === 'failed' && <p className="notice">Zkušební notifikaci se nepodařilo zobrazit.</p>}
+        {test === 'scheduled' && (
+          <p className="notice">
+            Zkušební připomínka přijde za minutu. Aplikaci teď zavřete – poznáte, jestli se telefon
+            ozve i tak.
+          </p>
+        )}
       </>
     )
   } else {
@@ -118,12 +136,83 @@ function RemindersCard({ enabled }: { enabled: boolean }) {
     <section className="card">
       <h2>Připomínky</h2>
       {body}
-      <p className="small muted">
-        Notifikace přijde, dokud je aplikace otevřená nebo běží na pozadí. Když ji telefon uspí nebo
-        ji zavřete, webová aplikace bez serveru upozornit neumí – pro jistotu si proto plán přidejte
-        i do kalendáře.
-      </p>
+      {native ? (
+        <NativeReminderNotes active={reminders.active} />
+      ) : (
+        <p className="small muted">
+          Notifikace přijde, dokud je aplikace otevřená nebo běží na pozadí. Když ji telefon uspí
+          nebo ji zavřete, webová aplikace bez serveru upozornit neumí – pro jistotu si proto plán
+          přidejte i do kalendáře.
+        </p>
+      )}
     </section>
+  )
+}
+
+/**
+ * The Android app: what its reminders can do, and what to check on a phone that gets in
+ * their way. No more is promised than the app can see to itself.
+ */
+function NativeReminderNotes({ active }: { active: boolean }) {
+  const { exactAlarms } = useNativeReminderStatus()
+  return (
+    <>
+      {active && !exactAlarms && (
+        <div className="notice notice--stack">
+          <p>Telefon aplikaci nedovoluje přesné budíky, připomínky se proto mohou opozdit.</p>
+          <div className="btn-row">
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => {
+                void loadNativeApp()
+                  .then((app) => app.openExactAlarmSetting())
+                  .catch(() => undefined)
+              }}
+            >
+              Povolit přesné budíky
+            </button>
+          </div>
+        </div>
+      )}
+      <p className="small muted">
+        Připomínky si telefon uloží předem a ozve se, i když je aplikace zavřená. Po změně plánu se
+        přeplánují samy.
+      </p>
+      <details className="help">
+        <summary>Když připomínka nepřijde</summary>
+        <div className="help__body">
+          <p>
+            Některé telefony (Xiaomi, Redmi, POCO, Huawei a další) kvůli baterii aplikace na pozadí
+            ukončují, a s nimi i jejich připomínky. V nastavení telefonu proto u aplikace Defumoxan
+            zkontrolujte:
+          </p>
+          <ul className="bullets">
+            <li>
+              <strong>Automatické spuštění</strong> (i „na pozadí“) je povolené – jinak připomínky
+              přestanou po restartu telefonu nebo po zavření aplikace.
+            </li>
+            <li>
+              <strong>Spořič baterie</strong> je nastavený na <strong>Žádné omezení</strong>.
+            </li>
+            <li>
+              <strong>Oznámení</strong> mají povolený zvuk, plovoucí oznámení a zamykací obrazovku.
+            </li>
+          </ul>
+          <p>
+            Na telefonech Xiaomi to najdete po podržení ikony aplikace v nabídce Informace o
+            aplikaci; názvy se podle verze systému mohou lišit. V přehledu spuštěných aplikací jde
+            aplikaci navíc podržet a zamknout, aby ji telefon při úklidu nezavřel. Potom to
+            vyzkoušejte tlačítkem Zkusit za minutu.
+          </p>
+          <p>
+            Připomínky se ztratí i tehdy, když aplikaci v nastavení telefonu vynuceně zastavíte. Po
+            restartu telefonu začnou chodit až po jeho prvním odemknutí. V obou případech stačí
+            aplikaci otevřít – naplánuje si je znovu.
+          </p>
+        </div>
+      </details>
+    </>
   )
 }
 
@@ -468,8 +557,9 @@ function AboutCard() {
       <h2>O aplikaci</h2>
       <Disclaimer />
       <p className="disclaimer">
-        Plán a záznamy o tabletách se ukládají jen v tomto prohlížeči na tomto zařízení. Nikam se
-        neodesílají a na jiném zařízení je neuvidíte.
+        {isNativeApp()
+          ? 'Plán a záznamy o tabletách se ukládají jen v této aplikaci na tomto telefonu. Nikam se neodesílají, na jiném zařízení je neuvidíte a odinstalováním aplikace se smažou.'
+          : 'Plán a záznamy o tabletách se ukládají jen v tomto prohlížeči na tomto zařízení. Nikam se neodesílají a na jiném zařízení je neuvidíte.'}
       </p>
       <p className="disclaimer">Verze {__APP_VERSION__}</p>
     </section>

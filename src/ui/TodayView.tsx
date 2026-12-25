@@ -1,6 +1,7 @@
 import { phaseForDay, QUIT_SMOKING_BY_DAY } from '../domain/regimen'
 import { courseDates, doseId, shortenedDays, type Plan } from '../domain/schedule'
 import type { DoseView, Snapshot } from '../domain/status'
+import { isNativeApp } from '../platform/native'
 import { actions } from '../state/actions'
 import { ExtensionOffer } from './ExtensionOffer'
 import {
@@ -47,7 +48,9 @@ export function TodayView({ plan, snap, now, remindersEnabled, installHintDismis
       )}
       <QuitSmokingNotice plan={plan} snap={snap} />
       <ReminderPrompt enabled={remindersEnabled} />
-      {!installHintDismissed && <InstallHint onDismiss={actions.dismissInstallHint} />}
+      {!installHintDismissed && !isNativeApp() && (
+        <InstallHint onDismiss={actions.dismissInstallHint} />
+      )}
     </>
   )
 }
@@ -245,7 +248,8 @@ function QuitSmokingNotice({ plan, snap }: { plan: Plan; snap: Snapshot }) {
 function ReminderPrompt({ enabled }: { enabled: boolean }) {
   const reminders = useReminders(enabled)
   if (reminders.support !== 'supported' || reminders.active) return null
-  if (reminders.permission === 'denied') return null
+  // Denied in the browser or the phone — or the Android app is still asking the phone.
+  if (reminders.permission === 'denied' || reminders.permission === null) return null
   return (
     <section className="card card--quiet">
       <h2>Zapněte si připomínky</h2>

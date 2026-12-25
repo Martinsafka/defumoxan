@@ -23,6 +23,75 @@ Example shape:
 
 <!-- Newest entries below. Add yours on top of the list. -->
 
+### 2026-12-23 — Android app: reminders that arrive with the app closed
+
+**What:**
+
+- New: `capacitor.config.ts`; `android/` (Capacitor 9 project — manifest, theme, icons, `app/build.gradle` with version and signing from the environment, a debug variant of its own); `src/platform/native.ts`, `native-app.ts`, `reminder-plan.ts` (+ 16 tests).
+- Changed: `main.tsx` (starts either the web integration or the native one), `ui/use-reminders.ts` (one hook per platform), `SettingsView.tsx` and `TodayView.tsx` (the app's reminder card with "Zkusit za minutu" and "Když připomínka nepřijde"; no calendar export, no install help in the app), `format.ts`, `styles.css`, `vite.config.ts`, `scripts/generate-icons.mjs` (Android launcher and status-bar icons), `package.json` (Capacitor, `android:sync`, `android:apk`, Node ≥ 24), `.gitignore` (keystores), lint and format ignores, `.github/workflows/deploy.yml` (job `android`).
+- Docs: `AGENTS.md`, `project_brief.md`, `architecture.md` ("Android app"), `conventions.md`, `README.md` (install, phone settings, signing key).
+
+**Why:** The website can remind only while it is alive. Asked about it, the owner turned down a push server ("nelíbí se mi právě ten server a co s tím souvisí") and chose an Android app through Capacitor with the APK published on GitHub. The app is first of all for themselves (Redmi Note 13 Pro, HyperOS 3).
+
+**How:**
+
+- **A shell, not a rewrite.** The same `dist/` in a WebView. Everything native sits behind `isNativeApp()`; `native-app.ts` is the only importer of Capacitor and loads lazily. Its chunks go to `dist/assets/native/` and stay out of the precache, so the website downloads nothing new (main bundle 268.5 → 272.9 kB for the check and the UI texts).
+- **New dependencies:** `@capacitor/core`, `@capacitor/android`, `@capacitor/cli` (dev) and `@capacitor/local-notifications`. The plugin is what turns "remind me at 08:00" into an exact `AlarmManager` alarm with a boot receiver and an action button; the alternative was Kotlin of our own to maintain. No other plugin: the back button simply leaves the app, links open in the browser by default.
+- **All remaining reminders at once**, not the next few — the point is that the app need not be opened again. At most about 370 (six months of extension); cut at 450, below Android's 500 per app.
+- **`armed` lives in memory.** The plugin's `getPending()` lists its records, not the alarms the system still holds, and a forced stop drops the alarms only. So every start hands everything over again, and later passes only the difference.
+- **Two things the plugin does on its own are avoided:** it asks for the notification permission inside `schedule()` (so `schedule()` runs only when granted), and it opens the "Alarms & reminders" settings when an exact alarm is not allowed (so `isExactNotification` is passed as what the phone allows).
+- **Exact alarms without a question:** `USE_EXACT_ALARM` (Android 13+). Google Play accepts it only from alarm and calendar apps — fine for an APK, to be revisited if the app ever goes to a store.
+- **`allowBackup="false"`**, so "data stays on the phone" is also true of Android's cloud backup.
+- **Identity:** app id `io.github.martinsafka.defumoxan`; `versionCode` = the commit's time in minutes since 2026-01-01 (a commit always gives the same code and the same release tag), shown after the version in the phone's app info; the signing key comes from environment variables and is the owner's to create and keep — it is not in the repository and no agent holds it. The debug build is a separate app ("Defumoxan (test)").
+- From the plugin's source (9.0.1), for whoever touches this next: a record stays after its reminder fired; clearing one needs `cancel` *and* `removeDeliveredNotificationsById`; the boot receiver plans only reminders still ahead, after the first unlock; action buttons always open the app.
+- A `<details>` wraps its content in a box of its own in current Chromium, so `gap` on `<details>` does not space the children — hence `.help__body`.
+
+**Verified** — Android 16 emulator (API 36, WebView 133), debug build unless said otherwise:
+
+- First start, plan, light and dark theme, launcher icon, splash.
+- Permission: declined once (the button stays), declined twice (the text about the phone's settings), granted behind the app's back (`pm grant`, as the phone's settings would) and picked up on return.
+- 100 exact alarms registered for a new plan (`dumpsys alarm`: `window=0`, `exactAllowReason=policy_permission`).
+- With the app swiped away: the one-minute test arrives, also in deep idle (`dumpsys deviceidle force-idle`); a tablet's reminder arrives.
+- "Užito" on the notification cold-starts the app and ticks the tablet. Tapping the notification's text opens the app.
+- Ticking a tablet ahead takes its alarm back, unticking returns it. Of two unanswered reminders, opening the app clears the older one. A due tablet's reminder stays when the app is opened from the launcher and goes when the tablet is ticked in the app.
+- A changed daily start plans the reminders again (97 → 91 alarms at the new times). Switching reminders off leaves 0.
+- Restart of the phone: 99 of 99 alarms back without opening the app. Forced stop: 0 alarms, 97 again after the next start (0.2 s). An update installed over the app keeps the alarms.
+- The leaflet link opens the phone's browser.
+- **Without exact alarms** (a temporary build without `USE_EXACT_ALARM`): no jump to the settings, alarms inexact (`window=+1h`), the notice and its button show; after allowing in the settings all alarms are exact again.
+- **Release build** (R8-minified, 1.1 MB, signed with the SDK's debug key through the same variables the workflow uses): permission dialog, test with the app closed, a tablet's reminder, cold start from "Užito".
+- `reminder-plan.ts`: ten rules broken on purpose, each caught by a test (the cap needed a new one).
+- `pnpm check` (135 tests) and `pnpm build` pass; precache still 11 files, none native.
+- The website from `vite preview` in Chrome: no trace of the shell, service worker active, no native chunk requested, Settings as before, no console errors.
+- Workflow: the file parses; its version-code and signed-build steps ran locally in bash and gave a signed APK.
+
+**Not verified:**
+
+- **A real phone.** Above all whether HyperOS lets the alarms live — an emulator has no maker's battery management. The Czech names of the settings in the help come from web articles; one report says a HyperOS 3 build has no "Automatické spuštění" at all.
+- **The edge-to-edge layout** (WebView 140+, which the owner's phone will have): the emulator's WebView is 133, so only the padded fallback was seen. The page relies on the same safe-area paddings as the installed PWA.
+- **The `android` job on GitHub** — it runs for the first time after the next push (SDK parts on the runner, `gh release create`, the secrets).
+- Restoring after a restart on a phone locked with a PIN (read from the plugin's source: after the first unlock).
+- Android 8–12 (the app installs from Android 8; permissions differ there).
+
+**Follow-ups:**
+
+- Owner: create the signing key and the two secrets (README, "Podpisový klíč") — before the push if the first run should already publish an APK; until then the link in the README leads nowhere.
+- On the phone: "Zkusit za minutu" with the app closed, a night, a restart. If HyperOS drops alarms whatever is set, the next options are a foreground service (a permanent notification) or bringing the calendar export into the app (needs a plugin to hand a file over from a WebView).
+- Unanswered reminders pile up in the shade until the app is opened; the plugin has no expiry for a notification.
+- `android/capacitor.settings.gradle` holds pnpm paths with version numbers — expect it in the diff after a dependency update (`cap sync` rewrites it).
+- The development machine now has JDK 21, the Android SDK and an emulator from this session (about 10 GB, three quarters of it the emulator and its system image).
+
+### 2026-12-23 — First deployment is live
+
+**What:** Nothing in the code. The owner committed and pushed the test-limit fix (`fc484b7`), and the Pages workflow ran through for the first time (build 30 s, deploy 10 s).
+
+**Why:** Closes the "workflow has not run yet" items of the two entries below.
+
+**Verified:** On the published site the page, the manifest (`application/manifest+json`), `sw.js` and all 11 precached files answer 200, and the published bundle has the same content as the local production build.
+
+**Not verified:** The published site in a browser or on a phone — install, a real notification with its "Užito" action, the calendar import (the follow-ups of the first entry still stand).
+
+**Follow-ups:** The owner asked whether the app has to keep running to send notifications. It does, and on a phone that in practice means open on the screen. Whether to add Web Push — which needs a server and sends tablet times off the device — is their open decision; see `project_brief.md`.
+
 ### 2026-12-23 — CI: the property tests ran into the 5 s test limit
 
 **What:** `SLOW` (`{ timeout: 60_000 }`) in `src/domain/test-support.ts`, given to the three property tests: the sweep and the random changes in `schedule.test.ts`, the random course of events in `transitions.test.ts`. One line each in `conventions.md` and `architecture.md`. No production code changed.

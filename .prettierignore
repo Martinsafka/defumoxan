@@ -3,6 +3,8 @@ dev-dist
 node_modules
 pnpm-lock.yaml
 public
+# The native shell: a Gradle project with generated and copied files.
+android
 .claude
 .idea
 # Hand-authored project docs — keep their formatting as written.

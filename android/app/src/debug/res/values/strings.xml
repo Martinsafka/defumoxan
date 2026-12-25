@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- The debug build installs next to the published app (applicationIdSuffix in build.gradle);
+     this name tells the two apart on the phone. -->
+<resources>
+    <string name="app_name">Defumoxan (test)</string>
+    <string name="title_activity_main">Defumoxan (test)</string>
+</resources>

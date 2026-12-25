@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint'
 import prettier from 'eslint-config-prettier'
 
 export default tseslint.config(
-  { ignores: ['dist', 'dev-dist', '.claude'] },
+  // android/ is the native shell (Gradle project, generated and copied files).
+  { ignores: ['dist', 'dev-dist', '.claude', 'android'] },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],

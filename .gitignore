@@ -16,6 +16,10 @@ pnpm-debug.log*
 .env.*
 !.env.example
 
+# the Android app's signing key never belongs in the repository (README, "Podpisový klíč")
+*.keystore
+*.jks
+
 # personal Claude Code settings (shared ones live in .claude/settings.json)
 .claude/settings.local.json
 

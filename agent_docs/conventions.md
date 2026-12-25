@@ -15,6 +15,7 @@ Code style and patterns for this project. Authoritative for "how we write code h
 - **Is it a rule about tablets, days or time?** → `src/domain/`, pure, with tests. Functions take `now` (epoch ms) as an argument; they never call `Date.now()`.
 - **Does it change what is stored?** → a transition in `src/state/transitions.ts` (pure, tested) + an entry in `actions.ts`.
 - **Does it talk to the browser?** → `src/platform/`. Each module guards its feature (`'Notification' in window`, `try/catch`) and degrades quietly; a missing API must never break the plan.
+- **Does it talk to the phone (Android app)?** → `src/platform/native-app.ts`, the only module that imports Capacitor — everything else asks `isNativeApp()` and goes through `loadNativeApp()`, so the website never downloads native code. What it decides (which reminders, when to plan them again) belongs in `reminder-plan.ts`, pure and tested. The same rule about failing quietly applies: a phone that refuses something still shows the plan.
 - **Is it something the user reads or taps?** → `src/ui/`.
 - Views do not compute dosing and do not touch `localStorage`. The service worker contains no dosing logic.
 
@@ -34,7 +35,7 @@ Code style and patterns for this project. Authoritative for "how we write code h
 - **Everything the user reads is Czech**, written the way a person would say it; code, comments, commit messages and docs are English.
 - Texts and formatting helpers live in `src/ui/format.ts` (plurals `tablets()`, `v`/`ve` before a time, relative days). Reuse them — Czech grammar is easy to get wrong ad hoc.
 - Say "tableta" (the leaflet's word), not "prášek" or "pilulka".
-- Do not promise what the app cannot do: reminders work "while the app is open or running in the background" — no stronger wording.
+- Do not promise what the app cannot do. On the website reminders work "while the app is open or running in the background" — no stronger wording. In the Android app the phone delivers them with the app closed, and the text next to that says what can still stop it (a forced stop, a battery saver) and how to check.
 - Anything about extended dosing carries the note that it is not part of the leaflet.
 - The app describes and reminds; it does not advise. No sentence may tell the user to take more, to catch up, or to deviate from the leaflet.
 
@@ -59,13 +60,14 @@ Code style and patterns for this project. Authoritative for "how we write code h
 
 ## Dependencies
 
-- Don't add libraries casually. Runtime dependencies are React and React DOM only; Workbox is bundled into the service worker. Justify anything new in the dev log.
+- Don't add libraries casually. Runtime dependencies are React and React DOM; Workbox is bundled into the service worker. The Android app adds Capacitor (`@capacitor/core`, `@capacitor/android`) and one plugin, `@capacitor/local-notifications` — loaded in the app only. Justify anything new in the dev log, another Capacitor plugin included: each one is native code with permissions of its own.
 - No analytics, no fonts or scripts from other hosts — the app makes no third-party requests.
 
 ## Done means
 
 - `pnpm check` (typecheck, lint, format, tests) and `pnpm build` pass.
 - Changes to the UI or browser integration were tried in `pnpm preview` on a phone-sized window; what could not be verified is said plainly.
+- Changes to the Android app (`native-app.ts`, `android/`, `capacitor.config.ts`) were tried in an emulator or on a phone, and the website still behaves as before — both run the same build.
 - If dosing rules changed, `agent_docs/dosing.md` is updated.
 - The dev-log entry is written (`agent_docs/dev_log.md`).
 - A commit message is proposed for the change (see `workflow.md` step 5).
