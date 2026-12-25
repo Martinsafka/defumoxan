@@ -73,6 +73,8 @@ The same `dist/` inside a native shell: **Capacitor** shows it in a WebView, ser
 
 In the app `main.tsx` starts `startNativeApp` instead of the service worker, the install prompt and the page's reminder loop; Settings and Today hide the calendar export and the install help.
 
+**On the website** a strip under the app bar offers the app (`ui/AndroidAppOffer.tsx`): a plain link to the newest release's APK (`ANDROID_APP_URL` in `ui/format.ts`, the address the README uses), so nothing is requested until the user taps it. It is left out in the app itself and on an iPhone or iPad. It cannot be closed — remembering that would be a new field in the stored state, and with it the first state migration.
+
 **Reminders**
 
 - Every tablet that is still ahead and not ticked off gets one exact alarm (`remindersAhead`), for the whole rest of the course at once — the app does not have to be opened again. The longest stretch, a six-month extension, is about 370 alarms; Android allows 500 per app, `MAX_REMINDERS` cuts at 450.

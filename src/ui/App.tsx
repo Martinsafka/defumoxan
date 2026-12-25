@@ -3,6 +3,7 @@ import { buildSchedule, type Plan } from '../domain/schedule'
 import { snapshot } from '../domain/status'
 import type { AppState } from '../state/app-state'
 import { store, useAppState } from '../state/store'
+import { AndroidAppOffer } from './AndroidAppOffer'
 import { PlanView } from './PlanView'
 import { SettingsView } from './SettingsView'
 import { SetupView } from './SetupView'
@@ -30,6 +31,7 @@ export function App() {
           Prohlížeč nedovoluje ukládat data (anonymní režim?). Plán se po zavření stránky ztratí.
         </p>
       )}
+      <AndroidAppOffer />
       {state.plan ? <Planned state={state} plan={state.plan} /> : <SetupView />}
     </div>
   )

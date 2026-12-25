@@ -44,7 +44,7 @@ Tatáž aplikace zabalená jako běžná aplikace pro Android. Umí navíc jednu
 
 ### Instalace
 
-1. V telefonu stáhněte [defumoxan.apk](https://github.com/Martinsafka/defumoxan/releases/latest/download/defumoxan.apk).
+1. V telefonu stáhněte [defumoxan.apk](https://github.com/Martinsafka/defumoxan/releases/latest/download/defumoxan.apk). Stejný odkaz je i na webu aplikace: tlačítko **Stáhnout** v liště pod záhlavím.
 2. Stažený soubor otevřete. Aplikace není v Google Play, takže se Android zeptá, jestli smí prohlížeč (nebo správce souborů) instalovat aplikace, a může upozornit, že vývojáře nezná. Povolení jde po instalaci zase vypnout.
 3. Aplikaci otevřete, zadejte první tabletu a v Nastavení zapněte připomínky.
 4. Tlačítkem **Zkusit za minutu** si ověřte, že připomínka přijde, i když aplikaci zavřete.
@@ -132,14 +132,17 @@ Android nainstaluje novou verzi přes starou jen tehdy, když jsou obě podepsan
 Jednorázově:
 
 ```bash
-# 1. Vytvořte klíč (keytool je součástí JDK). Zeptá se na heslo a na jméno.
+# 1. Vytvořte klíč (keytool je součástí JDK). Zeptá se jen na heslo, dvakrát.
+#    Jméno za -dname je formalita: Android ho nekontroluje, je ale čitelné v každém vydaném APK.
 keytool -genkeypair -v -keystore ~/defumoxan-release.keystore -alias defumoxan \
-  -keyalg RSA -keysize 4096 -validity 36500
+  -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Defumoxan"
 
 # 2. Nahrajte klíč a jeho heslo do secrets repozitáře (na Linuxu: base64 -w0 soubor).
 base64 -i ~/defumoxan-release.keystore | gh secret set ANDROID_KEYSTORE_BASE64
 gh secret set ANDROID_KEYSTORE_PASSWORD   # zeptá se na heslo
 ```
+
+Obojí nastavte dřív, než pushnete: běh workflow si secrets přečte hned při spuštění. Běh, který začal dřív, je nedostane – bez klíče sestaví jen testovací APK, bez hesla skončí job `android` chybou. Stačí ho pak na stránce běhu pustit znovu (tlačítko „Re-run jobs“).
 
 Soubor s klíčem i heslo si **uschovejte** mimo repozitář. Bez nich už nepůjde vydat aktualizace: další verzi by šlo nainstalovat jen po odinstalování té staré, tedy se ztrátou plánu.
 

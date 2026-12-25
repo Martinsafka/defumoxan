@@ -35,7 +35,7 @@ Code style and patterns for this project. Authoritative for "how we write code h
 - **Everything the user reads is Czech**, written the way a person would say it; code, comments, commit messages and docs are English.
 - Texts and formatting helpers live in `src/ui/format.ts` (plurals `tablets()`, `v`/`ve` before a time, relative days). Reuse them — Czech grammar is easy to get wrong ad hoc.
 - Say "tableta" (the leaflet's word), not "prášek" or "pilulka".
-- Do not promise what the app cannot do. On the website reminders work "while the app is open or running in the background" — no stronger wording. In the Android app the phone delivers them with the app closed, and the text next to that says what can still stop it (a forced stop, a battery saver) and how to check.
+- Do not promise what the app cannot do. On the website reminders work "while the app is open or running in the background" — no stronger wording. In the Android app the phone delivers them with the app closed, and the text next to that says what can still stop it (a forced stop, a battery saver) and how to check. The website's strip that offers the Android app has no room for those conditions, so it says only what the app is able to do ("umí připomenout…"), not what will happen.
 - Anything about extended dosing carries the note that it is not part of the leaflet.
 - The app describes and reminds; it does not advise. No sentence may tell the user to take more, to catch up, or to deviate from the leaflet.
 

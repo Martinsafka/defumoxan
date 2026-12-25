@@ -23,6 +23,63 @@ Example shape:
 
 <!-- Newest entries below. Add yours on top of the list. -->
 
+### 2026-12-25 — Website: a strip that offers the Android app
+
+**What:** New `src/ui/AndroidAppOffer.tsx`, shown by `App.tsx` under the app bar on every screen; `ANDROID_APP_URL` in `format.ts`, `IconDownload` in `icons.tsx`, the `.app-offer` block in `styles.css`. Docs: `architecture.md` ("Android app"), `conventions.md` (texts), README (install, step 1).
+
+**Why:** The owner asked for a link to the APK on the website — "ideálně nějakou pěknou lištu s buttonem nahoře". Until now the app could be found only through the README.
+
+**How:**
+
+- A plain link to `…/releases/latest/download/defumoxan.apk`, the address the README uses. The page requests nothing from GitHub by itself; the link carries `rel="noreferrer"`.
+- **Website only:** not in the Android app (`isNativeApp()`), not on an iPhone or iPad (`isIos()`), where an APK is of no use. On a computer it stays — the owner wanted the link on the page, and the file can be passed on to a phone.
+- **It cannot be closed.** Remembering that would be a new field in `AppState`, which by the project's rule means a new `STATE_VERSION` and a migration. The first version bump has a catch of its own: code of the old version that is still open (another tab, a PWA not yet updated) reads a newer state as empty, and its next change overwrites the plan. Not a risk to take for a strip — it is slim and scrolls away with the page instead (the app bar stays).
+- **The text** says "Umí připomenout tabletu, i když je zavřená": what the app is able to do, the way the website says "neumí" of itself. What can stop a reminder (a battery saver, a forced stop) does not fit a strip and is told in the app.
+- **Looks:** the app's own icon (`favicon.svg`, precached anyway) from 24 rem up; a small button (36 px, with a larger area for the finger); a non-breaking space and `text-wrap: balance`, so that on a phone the pitch breaks into two even lines.
+
+**Verified:**
+
+- `pnpm check` (135 tests) and `pnpm build`; the precache still has 11 files, none native.
+- `pnpm preview` in Chrome, Setup and Today, at 320 / 360 / 412 / 590 px (in frames — the test window would not go below 606 px): the title on one line everywhere, the strip 72 px high on a phone and 59 px when wide, no sideways scrolling, no console messages. The dark theme by applying the stylesheet's own dark values by hand (the browser's setting could not be switched from the test).
+- The gate, in the running page: with an iPhone's user agent the strip goes and returns with the desktop's; with a stand-in for the shell (`window.Capacitor`) it goes and returns without.
+- Android 16 emulator, a debug APK built from these sources: no strip on screen or in the accessibility tree, the content follows the app bar as before. The plan made there two days earlier was still in place after installing over the app.
+
+**Not verified:** The browser of a real Android phone (the download itself and how Chrome presents an APK), Safari and Firefox, the link from inside an installed PWA. The link was not followed from the page — it is the address checked earlier today (302, then the APK).
+
+**Follow-ups:** If the strip gets in the way of people who stay on the website, letting them close it needs the state migration designed with care (see above) — not a field added on the side.
+
+### 2026-12-25 — First APK release; the signing setup made harder to trip over
+
+**What:**
+
+- `README.md` ("Podpisový klíč"): `-dname "CN=Defumoxan"` in the `keytool` command and its comment; a sentence that both secrets have to exist before the push.
+- `.github/workflows/deploy.yml`: "Build the signed APK" stops with a message of its own when the password did not arrive.
+- No app code changed.
+
+**Why:** The owner created the key, set the secrets and pushed the Android app (`789509a`). The instructions tripped them twice:
+
+- keytool's questions about the name went round several times: the last one ("Is CN=… correct?") answers "no" on Enter and starts over. The name is a formality — Android only compares the key of an update with the key of the installed app.
+- The push went out 7 s before the second secret was saved. A run gets the secrets as they are when it is queued, so the job had the keystore and an empty password — and Gradle said "keystore password was incorrect", which reads like a typing mistake.
+
+**How:**
+
+- With a name on the command line keytool asks for none — `man keytool` says of `-dname` that it prompts only when the name is not given. Read, not run: creating a key is the owner's to do. The owner's own key was made the old way and is fine as it is.
+- The guard is an `if` at the top of the step. Tried locally as the runner would run it (`bash -e`): it stops with exit 1 when the password is empty or unset and passes when it is there.
+
+**Verified:**
+
+- The cause, in the first attempt's log: `KEYSTORE_BASE64: ***` but `ANDROID_KEYSTORE_PASSWORD:` empty. Run queued 17:24:42Z, secret created 17:24:49Z, job started 17:25:39Z.
+- The owner's re-run of the failed job got the password and passed in about two minutes: the signing tasks, then release `android-516564` on `789509a`, marked latest, with `defumoxan.apk` (1,139,779 bytes). The README's link (`…/releases/latest/download/defumoxan.apk`) answers 200 with that size. No warnings in its log.
+- The website after the same push, every published file against a local build of the commit: nine of fourteen are identical; `index.html`, `sw.js`, the main script and the two native chunks differ only in the hash names of those three scripts (they refer to each other) and in what follows from them. The names came out differently on the runner than here, the code did not — so compare a deployment by content, not by file name. In the first deployment, before the native chunks, the names matched.
+- `pnpm check` (135 tests) and `pnpm build` pass; the workflow file parses.
+
+**Not verified:**
+
+- The published APK was not downloaded or looked into, and nobody has installed it on a phone yet.
+- The guard has not run on GitHub, nor has the path without a key (a test APK as an artifact of the run).
+
+**Follow-ups:** The phone checks of the entry below still stand: "Zkusit za minutu" with the app closed, a night, a restart.
+
 ### 2026-12-23 — Android app: reminders that arrive with the app closed
 
 **What:**

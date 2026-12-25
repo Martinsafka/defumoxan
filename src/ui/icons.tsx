@@ -54,3 +54,11 @@ export function IconCheck() {
     </Icon>
   )
 }
+
+export function IconDownload() {
+  return (
+    <Icon>
+      <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" />
+    </Icon>
+  )
+}

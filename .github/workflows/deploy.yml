@@ -92,6 +92,12 @@ jobs:
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          # A run reads the secrets when it is queued: one created a moment later arrives
+          # empty, and Gradle would blame the password ("keystore password was incorrect").
+          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::error title=Chybí heslo ke klíči::Secret ANDROID_KEYSTORE_PASSWORD tento běh nedostal: buď není nastavený, nebo vznikl až po spuštění běhu. Nastavte ho (README, část Podpisový klíč) a pusťte běh znovu."
+            exit 1
+          fi
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
           cd android
           ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore" ./gradlew --no-daemon assembleRelease

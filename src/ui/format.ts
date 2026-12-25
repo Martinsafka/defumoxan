@@ -167,6 +167,13 @@ export const LEAFLET = {
   url: 'https://prehledy.sukl.cz/prehled_leciv.html#/leciva/0232285',
 } as const
 
+/**
+ * The Android app: the newest APK among the repository's releases. The file name is the
+ * one the workflow publishes (.github/workflows/deploy.yml); README links to it as well.
+ */
+export const ANDROID_APP_URL =
+  'https://github.com/Martinsafka/defumoxan/releases/latest/download/defumoxan.apk'
+
 /** Label of the button on a tablet's notification that ticks the tablet off. */
 export const TAKEN_LABEL = 'Užito'
 
